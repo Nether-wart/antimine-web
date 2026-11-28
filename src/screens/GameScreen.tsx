@@ -5,7 +5,7 @@ import {
 import { useApp } from '../store/AppContext'
 import type { Area, GameConfig, GameStatus, SavedGame, StatsEvent } from '../types'
 import { Board } from '../components/Board'
-import { Confetti, Modal, TextButton } from '../components/ui'
+import { Confetti, Modal } from '../components/ui'
 import {
   AntimineLogo,
   FlagIcon,
@@ -176,7 +176,7 @@ export function GameScreen() {
 
   const [generating, setGenerating] = useState(false)
   const generatingRef = useRef(false)
-  const [dialog, setDialog] = useState<'win' | 'lose' | 'finished' | 'quit' | null>(null)
+  const [dialog, setDialog] = useState<'win' | 'lose' | 'finished' | null>(null)
   const [selectedMode, setSelectedMode] = useState<'open' | 'flag' | 'question'>(prefs.switchAction)
   const [zoom, setZoom] = useState(1)
   const [viewport, setViewport] = useState({ width: 360, height: 560 })
@@ -581,12 +581,12 @@ export function GameScreen() {
   }, [prefs.sound, updatePrefs])
 
   const handleBack = useCallback(() => {
-    if (sessionRef.current.status !== 'ongoing' || generatingRef.current) {
-      navigate(review ? 'history' : 'main')
-    } else {
-      setDialog('quit')
+    // The debounced save may not have fired yet when leaving immediately.
+    if (!review && sessionRef.current.status === 'ongoing' && sessionRef.current.planted) {
+      saveCurrent(toSavedGame(sessionRef.current))
     }
-  }, [navigate, review])
+    navigate(review ? 'history' : 'main')
+  }, [navigate, review, saveCurrent])
 
   const continueAfterLoss = useCallback(() => {
     const current = sessionRef.current
@@ -606,12 +606,39 @@ export function GameScreen() {
 
   const restart = useCallback(() => {
     setDialog(null)
-    if (config.difficulty === 'STANDARD' || config.difficulty === 'FIXED_SIZE') {
-      const level = levelFor(config.difficulty, prefs.progressive)
-      beginGame({ ...config, ...level, seed: Math.floor(Math.random() * 2 ** 31) })
-      return
+    const level =
+      config.difficulty === 'STANDARD' || config.difficulty === 'FIXED_SIZE'
+        ? levelFor(config.difficulty, prefs.progressive)
+        : {}
+    const nextConfig: GameConfig = {
+      ...config,
+      ...level,
+      seed: Math.floor(Math.random() * 2 ** 31),
     }
-    beginGame({ ...config, seed: Math.floor(Math.random() * 2 ** 31) })
+    const now = Date.now()
+    completionHandled.current = false
+    autoOpenHandled.current = false
+    setZoom(1)
+    // beginGame keeps the same route, so reset the mounted session directly.
+    setSession({
+      saveId: `game-${now}-${Math.floor(Math.random() * 10000)}`,
+      config: nextConfig,
+      field: createEmptyField(nextConfig.width, nextConfig.height),
+      planted: false,
+      status: 'ongoing',
+      duration: 0,
+      createdAt: now,
+      updatedAt: now,
+      firstOpen: null,
+      actions: 0,
+      errorTolerance: 0,
+      hintsUsed: 0,
+      minesRevealed: false,
+      openAreas: 0,
+      lastX: null,
+      lastY: null,
+    })
+    beginGame(nextConfig)
   }, [beginGame, config, prefs.progressive])
 
   const revealFinishedMines = useCallback(() => {
@@ -707,7 +734,7 @@ export function GameScreen() {
             <button
               type="button"
               className="icon-button"
-              onClick={() => setDialog('quit')}
+              onClick={restart}
               aria-label={t('restartGame')}
               title={t('restartGame')}
             >
@@ -962,28 +989,6 @@ export function GameScreen() {
         <p>{t('newGameRequest')}</p>
       </Modal>
 
-      <Modal
-        open={dialog === 'quit'}
-        title={t('quitConfirmTitle')}
-        onClose={() => setDialog(null)}
-        actions={
-          <>
-            <TextButton onClick={() => setDialog(null)}>{t('cancel')}</TextButton>
-            <TextButton onClick={restart}>{t('restartGame')}</TextButton>
-            <TextButton
-              onClick={() => {
-                setDialog(null)
-                navigate(review ? 'history' : 'main')
-              }}
-              className="text-button--primary"
-            >
-              {t('saveAndQuit')}
-            </TextButton>
-          </>
-        }
-      >
-        <p>{t('quitConfirmMessage')}</p>
-      </Modal>
     </div>
   )
 }
