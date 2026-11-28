@@ -70,6 +70,51 @@ interface Session {
   lastY: number | null
 }
 
+// Mirrors Android's EndGameDialogViewModel: each result draws from its own
+// emoji pool, and tapping the illustration swaps to a different one.
+type ResultDialog = 'win' | 'lose' | 'finished'
+
+const RESULT_EMOJIS: Record<ResultDialog, readonly string[]> = {
+  win: [
+    '1f604',
+    '1f632',
+    '1f920',
+    '1f61b',
+    '1f62c',
+    '1f600',
+    '1f606',
+    '1f60e',
+    '1f61d',
+    '1f917',
+    '1f973',
+    '1f44f',
+    '1f6a9',
+  ],
+  lose: [
+    '1f629',
+    '1f632',
+    '1f4a3',
+    '1f616',
+    '1f622',
+    '1f61e',
+    '1f978',
+    '1f635',
+    '1f630',
+    '1f92f',
+    '1f915',
+    '1f4a5',
+    '1f605',
+  ],
+  finished: ['1f62c', '1f60e', '1f6a9'],
+}
+
+function randomEmoji(kind: ResultDialog, except?: string | null): string {
+  const pool = RESULT_EMOJIS[kind]
+  const candidates = except ? pool.filter((codepoint) => codepoint !== except) : pool.slice()
+  const list = candidates.length > 0 ? candidates : pool
+  return list[Math.floor(Math.random() * list.length)]
+}
+
 function decodeSave(save: SavedGame): Area[] {
   if (!save.planted) return createEmptyField(save.config.width, save.config.height)
   if (!Array.isArray(save.field) || save.field.length !== save.config.width * save.config.height) {
@@ -176,7 +221,12 @@ export function GameScreen() {
 
   const [generating, setGenerating] = useState(false)
   const generatingRef = useRef(false)
-  const [dialog, setDialog] = useState<'win' | 'lose' | 'finished' | null>(null)
+  const [dialog, setDialog] = useState<ResultDialog | null>(null)
+  const [resultEmoji, setResultEmoji] = useState<string>(() => randomEmoji('finished'))
+  // Android changes the emoji every time the illustration is tapped.
+  const changeResultEmoji = useCallback(() => {
+    setResultEmoji((current) => (dialog ? randomEmoji(dialog, current) : current))
+  }, [dialog])
   const [selectedMode, setSelectedMode] = useState<'open' | 'flag' | 'question'>(prefs.switchAction)
   const [zoom, setZoom] = useState(1)
   const [viewport, setViewport] = useState({ width: 360, height: 560 })
@@ -306,8 +356,11 @@ export function GameScreen() {
       vibrate(prefs.haptic, prefs.hapticLevel, [30, 50, 80])
     }
     if (prefs.showWindows) {
+      const kind: ResultDialog =
+        finished.status === 'victory' ? 'win' : finished.status === 'defeat' ? 'lose' : 'finished'
       const timer = window.setTimeout(() => {
-        setDialog(finished.status === 'victory' ? 'win' : finished.status === 'defeat' ? 'lose' : 'finished')
+        setDialog(kind)
+        setResultEmoji(randomEmoji(kind))
       }, victory ? 900 : 550)
       return () => window.clearTimeout(timer)
     }
@@ -692,6 +745,17 @@ export function GameScreen() {
   const boardForeground = contrastColor(boardBackground)
   const barBackground = mixColor(boardBackground, boardForeground === '#ffffff' ? '#000000' : '#ffffff', 0.35)
 
+  const resultIllustration = (
+    <button
+      type="button"
+      className="modal__illustration-button"
+      onClick={changeResultEmoji}
+      aria-label={t('changeEmoji')}
+    >
+      <img src={`/emoji/${resultEmoji}.png`} alt="" />
+    </button>
+  )
+
   return (
     <div
       className="screen game-screen"
@@ -866,7 +930,7 @@ export function GameScreen() {
         open={dialog === 'win'}
         title={t('youWon')}
         variant="result"
-        illustration={<img src="/emoji/1f60e.png" alt="" />}
+        illustration={resultIllustration}
         leadingAction={
           <button
             type="button"
@@ -906,7 +970,7 @@ export function GameScreen() {
         open={dialog === 'lose'}
         title={t('youLost')}
         variant="result"
-        illustration={<img src="/emoji/1f4a3.png" alt="" />}
+        illustration={resultIllustration}
         leadingAction={
           <button
             type="button"
@@ -953,7 +1017,7 @@ export function GameScreen() {
         open={dialog === 'finished'}
         title={t('youFinished')}
         variant="result"
-        illustration={<img src="/emoji/1f6a9.png" alt="" />}
+        illustration={resultIllustration}
         leadingAction={
           <button
             type="button"

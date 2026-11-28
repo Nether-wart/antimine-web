@@ -1463,6 +1463,31 @@ button.list-row:hover {
   height: 64px;
 }
 
+/* The result illustration is tappable: it swaps to another emoji, matching
+   the Android end-game dialog behaviour. */
+.modal__illustration-button {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.modal__illustration-button:hover {
+  transform: scale(1.08);
+}
+
+.modal__illustration-button:active {
+  transform: scale(0.95);
+}
+
+.modal__illustration-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
 .modal--result .modal__title {
   margin: 16px 0;
   text-align: center;
