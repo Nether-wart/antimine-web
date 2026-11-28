@@ -2234,6 +2234,12 @@ body.route-game .toast-stack {
     gap: 2px;
   }
 
+  /* The value box keeps a min-width so counts don't jump; centre the digits
+     inside it so short values like "9" stay aligned under the icon. */
+  .game-hud__value {
+    text-align: center;
+  }
+
   .game-bar .icon-button {
     width: 52px;
     height: 52px;
