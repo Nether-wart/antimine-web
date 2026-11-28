@@ -247,12 +247,11 @@ export function GameScreen() {
     return () => window.clearInterval(timer)
   }, [review, session.status, session.planted])
 
+  // Persist after every game action (open/flag/chord/hint/first move) so
+  // progress is kept up to date instead of waiting for a debounce timer.
   useEffect(() => {
-    if (review || session.status !== 'ongoing') return undefined
-    const timer = window.setTimeout(() => {
-      saveCurrent(toSavedGame(sessionRef.current))
-    }, 220)
-    return () => window.clearTimeout(timer)
+    if (review || session.status !== 'ongoing') return
+    saveCurrent(toSavedGame(sessionRef.current))
   }, [
     review,
     saveCurrent,
@@ -262,6 +261,7 @@ export function GameScreen() {
     session.planted,
     session.actions,
     session.errorTolerance,
+    session.hintsUsed,
   ])
 
   useEffect(() => {
