@@ -173,8 +173,6 @@ export function SettingsScreen() {
             onChange={(event) => void importFile(event.target.files?.[0])}
           />
         </div>
-
-        <p className="settings-note">{t('offlineNotice')}</p>
       </div>
 
       <Modal

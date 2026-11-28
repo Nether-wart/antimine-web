@@ -357,7 +357,6 @@ const zh: Dict = {
   difficulty_MASTER: '大师',
   difficulty_LEGEND: '传奇',
   difficulty_CUSTOM: '自定义',
-  offlineNotice: '所有数据都存储在您的浏览器本地。',
   musicBy: '作曲：%1',
   madeWith: '为网页打造的现代扫雷',
   openSource: '开源项目',
