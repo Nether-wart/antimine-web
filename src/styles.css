@@ -2198,6 +2198,10 @@ body.route-game .toast-stack {
     align-items: center;
     gap: 0;
     padding: calc(8px + env(safe-area-inset-top)) 0 calc(8px + env(safe-area-inset-bottom));
+    /* Android shades the left rail so the timer/counter stay legible when
+       the board is zoomed or panned underneath it. */
+    background: color-mix(in srgb, var(--game-bar) 94%, transparent);
+    box-shadow: 2px 0 12px rgba(0, 0, 0, 0.16);
     pointer-events: none;
   }
 
