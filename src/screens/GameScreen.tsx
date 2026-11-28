@@ -50,6 +50,7 @@ import { usePanZoom } from '../hooks/usePanZoom'
 import { contrastColor, mixColor } from '../game/color'
 import { playSound, startMusic, stopMusic, unlockAudio, vibrate } from '../game/feedback'
 import { levelFor } from '../data/levels'
+import { publicUrl } from '../assets'
 
 interface Session {
   saveId: string
@@ -752,7 +753,7 @@ export function GameScreen() {
       onClick={changeResultEmoji}
       aria-label={t('changeEmoji')}
     >
-      <img src={`/emoji/${resultEmoji}.png`} alt="" />
+      <img src={publicUrl(`emoji/${resultEmoji}.png`)} alt="" />
     </button>
   )
 

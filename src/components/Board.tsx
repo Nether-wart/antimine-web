@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react'
 import type { AppSkin, AppTheme, Area, ControlStyle } from '../types'
 import { actionsFor } from '../game/control'
 import { contrastColor, mixColor } from '../game/color'
+import { publicUrl } from '../assets'
 
 interface CellProps {
   area: Area
@@ -38,7 +39,7 @@ const atlasKeys: Record<AppSkin['style'], string> = {
 }
 
 function markUrl(skin: AppSkin, name: string): string {
-  return `./marks/${atlasKeys[skin.style]}-${name}.png`
+  return publicUrl(`marks/${atlasKeys[skin.style]}-${name}.png`)
 }
 
 function cornerRadius(skin: AppSkin, cellSize: number): number {
